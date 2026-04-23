@@ -1,91 +1,138 @@
+import { useState } from 'react';
 import Topbar from '../components/common/Topbar';
-import { recomendaciones, prediccionesML } from '../data/mockData';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { recomendaciones as dataInicial } from '../data/mockData';
 
-const P = {
-  alta:  { color: '#EF4444', bg: 'rgba(239,68,68,0.1)',  border: 'rgba(239,68,68,0.3)',  label: '🔴 Alta' },
-  media: { color: '#EAB308', bg: 'rgba(234,179,8,0.1)',  border: 'rgba(234,179,8,0.3)',  label: '🟡 Media' },
-  baja:  { color: '#3B82F6', bg: 'rgba(59,130,246,0.1)', border: 'rgba(59,130,246,0.3)', label: '🔵 Baja' },
+const P_CFG = {
+  alta:  { emoji: '🚨', label: 'Urgente',    bg: '#FEF2F2', border: '#FECACA', color: '#991B1B', btn: '#EF4444' },
+  media: { emoji: '⚠️', label: 'Importante', bg: '#FEF3DC', border: '#FCD88A', color: '#92400E', btn: '#F5A623' },
+  baja:  { emoji: '💡', label: 'Sugerencia', bg: '#EFF6FF', border: '#BFDBFE', color: '#1D4ED8', btn: '#3B82F6' },
 };
 
 export default function RecomendacionesPage() {
+  const [lista, setLista] = useState(dataInicial.map(r => ({ ...r, aplicada: false })));
+
+  const aplicar = (id) => {
+    setLista(prev => prev.map(r => r.id === id ? { ...r, aplicada: true } : r));
+  };
+
   return (
     <div style={{ flex: 1 }}>
-      <Topbar title="Recomendaciones de IA" subtitle="Sugerencias inteligentes basadas en el análisis de datos de tu huerto" />
+      <Topbar title="Consejos de la IA 🤖" subtitle="Lo que el sistema recomienda para tu huerto" emoji="🤖" />
       <div className="page-wrapper">
 
-        {/* Contadores */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 28 }}>
-          {[
-            { label: 'Alta Prioridad',  count: recomendaciones.filter(r=>r.prioridad==='alta').length,  color: '#EF4444', icon: '🔴' },
-            { label: 'Media Prioridad', count: recomendaciones.filter(r=>r.prioridad==='media').length, color: '#EAB308', icon: '🟡' },
-            { label: 'Baja Prioridad',  count: recomendaciones.filter(r=>r.prioridad==='baja').length,  color: '#3B82F6', icon: '🔵' },
-          ].map(s => (
-            <div key={s.label} className="card" style={{ padding: 16, textAlign: 'center' }}>
-              <div style={{ fontSize: 24, marginBottom: 6 }}>{s.icon}</div>
-              <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.8rem', fontWeight: 800, color: s.color }}>{s.count}</div>
-              <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>{s.label}</div>
+        {/* Intro */}
+        <div style={{
+          padding: '20px 24px', background: 'var(--green-light)',
+          border: '2px solid var(--green)', borderRadius: 'var(--radius-lg)',
+          display: 'flex', alignItems: 'center', gap: 16, marginBottom: 28,
+        }}>
+          <span style={{ fontSize: 44 }}>🤖</span>
+          <div>
+            <div style={{ fontFamily: 'var(--font-title)', fontSize: '1.1rem', fontWeight: 700, color: 'var(--green-dark)', marginBottom: 4 }}>
+              ¡El sistema analizó tu huerto!
             </div>
-          ))}
+            <div style={{ fontSize: '0.88rem', color: 'var(--text-soft)' }}>
+              {lista.filter(r => !r.aplicada).length} sugerencias pendientes ·{' '}
+              {lista.filter(r => r.aplicada).length} aplicadas ✅
+            </div>
+          </div>
         </div>
 
         {/* Lista */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14, marginBottom: 28 }}>
-          {recomendaciones.map(r => {
-            const cfg = P[r.prioridad];
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          {lista.map((r, i) => {
+            const cfg = P_CFG[r.prioridad];
             return (
-              <div key={r.id} className="card" style={{ borderLeft: `4px solid ${cfg.color}`, padding: '20px 24px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                    <span style={{ fontSize: 24 }}>{r.icono}</span>
-                    <div>
-                      <h3 style={{ fontSize: '1rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: 4 }}>{r.accion}</h3>
-                      <span style={{ fontSize: '0.7rem', fontWeight: 700, background: cfg.bg, color: cfg.color, border: `1px solid ${cfg.border}`, padding: '2px 8px', borderRadius: 20 }}>{cfg.label}</span>
+              <div key={r.id} className="animate-up" style={{
+                animationDelay: `${i * 0.08}s`,
+                padding: '22px 24px',
+                background: r.aplicada ? '#F9FAFB' : cfg.bg,
+                border: `2px solid ${r.aplicada ? '#E5E7EB' : cfg.border}`,
+                borderRadius: 'var(--radius-lg)',
+                display: 'flex', gap: 18, alignItems: 'flex-start',
+                opacity: r.aplicada ? 0.7 : 1,
+                transition: 'all 0.3s ease',
+              }}>
+                {/* Ícono + badge */}
+                <div style={{ textAlign: 'center', flexShrink: 0 }}>
+                  <div style={{ fontSize: 40, lineHeight: 1, marginBottom: 6 }}>
+                    {r.aplicada ? '✅' : r.icono}
+                  </div>
+                  <div style={{
+                    fontSize: '0.7rem', fontWeight: 800,
+                    color: r.aplicada ? '#6B7280' : cfg.color,
+                    background: '#fff', padding: '2px 8px', borderRadius: 20,
+                    border: `1px solid ${r.aplicada ? '#E5E7EB' : cfg.border}`,
+                  }}>
+                    {r.aplicada ? '✓ Aplicado' : `${cfg.emoji} ${cfg.label}`}
+                  </div>
+                </div>
+
+                {/* Contenido */}
+                <div style={{ flex: 1 }}>
+                  <h3 style={{
+                    fontFamily: 'var(--font-title)', fontSize: '1.1rem', fontWeight: 700,
+                    color: r.aplicada ? '#9CA3AF' : cfg.color, marginBottom: 6,
+                    textDecoration: r.aplicada ? 'line-through' : 'none',
+                  }}>
+                    {r.accion}
+                  </h3>
+                  <p style={{ fontSize: '0.88rem', color: 'var(--text-soft)', lineHeight: 1.6, marginBottom: 14 }}>
+                    {r.descripcion}
+                  </p>
+
+                  {/* Barra de confianza */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                      🎯 Confianza:
+                    </span>
+                    <div style={{ flex: 1, height: 8, background: '#fff', borderRadius: 20, overflow: 'hidden', border: `1px solid ${r.aplicada ? '#E5E7EB' : cfg.border}` }}>
+                      <div style={{ height: '100%', width: `${r.confianza}%`, background: r.aplicada ? '#9CA3AF' : cfg.btn, borderRadius: 20, transition: 'background 0.3s' }} />
                     </div>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Variable</div>
-                    <div style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{r.variable}</div>
+                    <span style={{ fontWeight: 800, color: r.aplicada ? '#9CA3AF' : cfg.color, fontSize: '0.88rem' }}>
+                      {r.confianza}%
+                    </span>
                   </div>
                 </div>
-                <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: 14 }}>{r.descripcion}</p>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700, whiteSpace: 'nowrap' }}>Confianza del modelo</span>
-                  <div style={{ flex: 1, height: 5, background: 'var(--bg-border)', borderRadius: 3, overflow: 'hidden' }}>
-                    <div style={{ height: '100%', width: `${r.confianza}%`, background: `linear-gradient(90deg, ${cfg.color}88, ${cfg.color})`, borderRadius: 3 }} />
-                  </div>
-                  <span style={{ fontSize: '0.8rem', fontWeight: 800, color: cfg.color, minWidth: 36 }}>{r.confianza}%</span>
-                  <button className="btn btn-outline" style={{ padding: '6px 14px', fontSize: '0.78rem' }}>Aplicar →</button>
-                </div>
+
+                {/* Botón aplicar */}
+                <button
+                  onClick={() => !r.aplicada && aplicar(r.id)}
+                  disabled={r.aplicada}
+                  style={{
+                    flexShrink: 0, padding: '10px 18px',
+                    background: r.aplicada ? '#E5E7EB' : cfg.btn,
+                    color: r.aplicada ? '#9CA3AF' : '#fff',
+                    border: 'none', borderRadius: 'var(--radius)',
+                    fontWeight: 800, fontSize: '0.85rem',
+                    cursor: r.aplicada ? 'not-allowed' : 'pointer',
+                    transition: 'all 0.3s ease',
+                    alignSelf: 'center', whiteSpace: 'nowrap',
+                  }}
+                >
+                  {r.aplicada ? '✅ Listo' : '✓ Aplicar'}
+                </button>
               </div>
             );
           })}
         </div>
 
-        {/* Predicciones ML */}
-        <div className="card">
-          <h2 className="section-title">📈 Predicción de Humedad — Random Forest</h2>
-          <ResponsiveContainer width="100%" height={200}>
-            <AreaChart data={prediccionesML}>
-              <defs>
-                <linearGradient id="gPred" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#4ADE80" stopOpacity={0.3}/>
-                  <stop offset="95%" stopColor="#4ADE80" stopOpacity={0}/>
-                </linearGradient>
-              </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.04)" />
-              <XAxis dataKey="hora" tick={{ fill: '#5C8460', fontSize: 10 }} tickLine={false} axisLine={false} />
-              <YAxis tick={{ fill: '#5C8460', fontSize: 10 }} tickLine={false} axisLine={false} domain={[40, 80]} />
-              <Tooltip contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--bg-border)', borderRadius: 8, fontSize: '0.78rem' }} />
-              <Area type="monotone" dataKey="humedad_predicha" name="Humedad predicha %" stroke="#4ADE80" strokeWidth={2.5} fill="url(#gPred)" />
-            </AreaChart>
-          </ResponsiveContainer>
-          <div style={{ display: 'flex', gap: 16, marginTop: 12, padding: '10px 14px', background: 'rgba(26,122,74,0.08)', borderRadius: 'var(--radius-sm)', fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-            <span>🤖 Random Forest Regressor</span>
-            <span>📊 Precisión: 83%</span>
-            <span>⚡ MAE &lt; 5%</span>
+        {/* Si todas aplicadas */}
+        {lista.every(r => r.aplicada) && (
+          <div style={{
+            marginTop: 24, padding: '24px', textAlign: 'center',
+            background: 'var(--green-light)', border: '2px solid var(--green)',
+            borderRadius: 'var(--radius-lg)',
+          }}>
+            <div style={{ fontSize: 48, marginBottom: 8 }}>🎉</div>
+            <div style={{ fontFamily: 'var(--font-title)', fontSize: '1.2rem', fontWeight: 700, color: 'var(--green-dark)' }}>
+              ¡Aplicaste todos los consejos!
+            </div>
+            <div style={{ fontSize: '0.88rem', color: 'var(--text-soft)', marginTop: 4 }}>
+              Tu huerto está recibiendo el mejor cuidado posible.
+            </div>
           </div>
-        </div>
+        )}
 
       </div>
     </div>

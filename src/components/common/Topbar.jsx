@@ -1,56 +1,52 @@
 import { useState, useEffect } from 'react';
-import { Bell, Wifi, WifiOff } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { alertas } from '../../data/mockData';
 
-export default function Topbar({ title, subtitle }) {
+export default function Topbar({ title, subtitle, emoji = '🌿' }) {
   const { user } = useAuth();
   const [hora, setHora] = useState(new Date());
-  const [conectado] = useState(true);
 
   useEffect(() => {
     const t = setInterval(() => setHora(new Date()), 1000);
     return () => clearInterval(t);
   }, []);
 
-  const alertasCriticas = alertas.filter(a => a.tipo === 'critico').length;
-
   return (
     <header className="topbar">
-      <div>
-        <h1 className="page-title">{title}</h1>
-        {subtitle && <p className="page-subtitle">{subtitle}</p>}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div style={{
+          width: 42, height: 42, borderRadius: 12,
+          background: 'var(--green-light)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22,
+        }}>{emoji}</div>
+        <div>
+          <h1 className="page-title">{title}</h1>
+          {subtitle && <p className="page-subtitle">{subtitle}</p>}
+        </div>
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
         <div style={{
-          display: 'flex', alignItems: 'center', gap: 6, padding: '6px 12px',
-          background: 'rgba(26,122,74,0.1)', border: '1px solid rgba(26,122,74,0.3)',
-          borderRadius: 20, fontSize: '0.75rem', fontWeight: 700, color: 'var(--green-accent)',
+          display: 'flex', alignItems: 'center', gap: 6,
+          padding: '6px 14px', background: 'var(--green-light)',
+          border: '1.5px solid var(--green)', borderRadius: 20,
+          fontSize: '0.8rem', fontWeight: 700, color: 'var(--green)',
         }}>
-          <Wifi size={13} /> IoT Conectado
+          <div style={{ width: 7, height: 7, borderRadius: '50%', background: 'var(--green)' }} />
+          Sensores activos
         </div>
-        <div style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-          {hora.toLocaleTimeString('es-PE')}
-        </div>
-        <button style={{
-          position: 'relative', background: 'var(--bg-card)', border: '1px solid var(--bg-border)',
-          borderRadius: 'var(--radius-sm)', padding: '7px', cursor: 'pointer',
-          color: 'var(--text-secondary)', display: 'flex', alignItems: 'center',
-        }}>
-          <Bell size={17} />
-          {alertasCriticas > 0 && (
-            <span style={{
-              position: 'absolute', top: -4, right: -4, width: 16, height: 16,
-              background: 'var(--alert-red)', borderRadius: '50%',
-              fontSize: '0.65rem', fontWeight: 900, color: '#fff',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}>{alertasCriticas}</span>
-          )}
-        </button>
+
         <div style={{
-          width: 34, height: 34, background: 'rgba(26,122,74,0.2)', borderRadius: '50%',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: 16, border: '1px solid var(--bg-border)',
+          padding: '6px 14px', background: 'var(--bg)',
+          border: '1.5px solid var(--border)', borderRadius: 20,
+          fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-soft)',
+        }}>
+          🕐 {hora.toLocaleTimeString('es-PE', { hour: '2-digit', minute: '2-digit' })}
+        </div>
+
+        <div style={{
+          width: 38, height: 38, borderRadius: '50%',
+          background: 'var(--green-light)', border: '2px solid var(--green)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18,
         }}>{user?.avatar}</div>
       </div>
     </header>

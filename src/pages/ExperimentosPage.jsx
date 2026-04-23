@@ -1,46 +1,57 @@
 import { useState } from 'react';
 import Topbar from '../components/common/Topbar';
-import { experimentos as dataInicial } from '../data/mockData';
+import { experimentos as data } from '../data/mockData';
 import { useAuth } from '../context/AuthContext';
 import { Plus, X } from 'lucide-react';
 
-const E = {
-  activo:     { color: '#4ADE80', bg: 'rgba(26,122,74,0.15)',  label: '● Activo' },
-  completado: { color: '#60A5FA', bg: 'rgba(59,130,246,0.12)', label: '✓ Completado' },
-  pendiente:  { color: '#FDE68A', bg: 'rgba(234,179,8,0.12)',  label: '⏸ Pendiente' },
+const E_CFG = {
+  activo:     { emoji: '🔬', label: 'En curso',    bg: '#E8F7EE', border: '#A7D7B8', color: '#1E7040' },
+  completado: { emoji: '✅', label: 'Terminado',   bg: '#EFF6FF', border: '#BFDBFE', color: '#1D4ED8' },
+  pendiente:  { emoji: '⏳', label: 'Por iniciar', bg: '#FEF3DC', border: '#FCD88A', color: '#92400E' },
 };
 
 export default function ExperimentosPage() {
   const { user } = useAuth();
-  const [lista, setLista] = useState(dataInicial);
+  const [lista, setLista] = useState(data);
   const [modal, setModal] = useState(false);
+  const [detalle, setDetalle] = useState(null); // experimento seleccionado para ver detalles
   const [form, setForm] = useState({ titulo: '', hipotesis: '', cultivo: '', duracion: '' });
-  const puedeCrear = ['docente','admin'].includes(user?.rol);
+  const puedeCrear = ['docente', 'admin'].includes(user?.rol);
 
   const crear = (e) => {
     e.preventDefault();
-    setLista(prev => [{ id: prev.length+1, ...form, duracion: Number(form.duracion), variables: ['General'], progreso: 0, estado: 'pendiente', observaciones: 0 }, ...prev]);
+    setLista(prev => [{
+      id: prev.length + 1, ...form,
+      duracion: Number(form.duracion),
+      variables: ['General'], progreso: 0,
+      estado: 'pendiente', observaciones: 0,
+      fechaInicio: new Date().toLocaleDateString('es-PE'),
+    }, ...prev]);
     setForm({ titulo: '', hipotesis: '', cultivo: '', duracion: '' });
     setModal(false);
   };
 
   return (
     <div style={{ flex: 1 }}>
-      <Topbar title="Módulo de Experimentos" subtitle="Crea, gestiona y documenta experimentos STEAM en tu huerto" />
+      <Topbar title="Mis Experimentos 🔬" subtitle="Registra y sigue tus experimentos científicos" emoji="🔬" />
       <div className="page-wrapper">
 
         {/* Stats */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 14, marginBottom: 24 }}>
           {[
-            { label: 'Activos',     count: lista.filter(e=>e.estado==='activo').length,     color: '#4ADE80', icon: '🔬' },
-            { label: 'Completados', count: lista.filter(e=>e.estado==='completado').length,  color: '#60A5FA', icon: '✅' },
-            { label: 'Pendientes',  count: lista.filter(e=>e.estado==='pendiente').length,   color: '#FDE68A', icon: '⏸' },
+            { ...E_CFG.activo,     count: lista.filter(e => e.estado === 'activo').length },
+            { ...E_CFG.completado, count: lista.filter(e => e.estado === 'completado').length },
+            { ...E_CFG.pendiente,  count: lista.filter(e => e.estado === 'pendiente').length },
           ].map(s => (
-            <div key={s.label} className="card" style={{ padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 12 }}>
-              <span style={{ fontSize: 28 }}>{s.icon}</span>
+            <div key={s.label} style={{
+              background: s.bg, border: `2px solid ${s.border}`,
+              borderRadius: 'var(--radius-lg)', padding: '18px 20px',
+              display: 'flex', alignItems: 'center', gap: 14,
+            }}>
+              <span style={{ fontSize: 36 }}>{s.emoji}</span>
               <div>
-                <div style={{ fontFamily: 'var(--font-display)', fontSize: '1.8rem', fontWeight: 800, color: s.color }}>{s.count}</div>
-                <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>{s.label}</div>
+                <div style={{ fontFamily: 'var(--font-title)', fontSize: '2rem', fontWeight: 700, color: s.color, lineHeight: 1 }}>{s.count}</div>
+                <div style={{ fontSize: '0.82rem', fontWeight: 700, color: s.color, opacity: 0.8 }}>{s.label}</div>
               </div>
             </div>
           ))}
@@ -48,67 +59,200 @@ export default function ExperimentosPage() {
 
         {puedeCrear && (
           <div style={{ marginBottom: 20 }}>
-            <button onClick={() => setModal(true)} className="btn btn-primary"><Plus size={16} /> Nuevo Experimento</button>
+            <button onClick={() => setModal(true)} className="btn btn-green" style={{ fontSize: '0.95rem', padding: '11px 22px' }}>
+              <Plus size={18} /> Crear nuevo experimento
+            </button>
           </div>
         )}
 
-        {/* Modal */}
+        {/* Grid de tarjetas */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', gap: 16 }}>
+          {lista.map((exp, i) => {
+            const cfg = E_CFG[exp.estado] || E_CFG.pendiente;
+            return (
+              <div key={exp.id} className="card animate-up" style={{ animationDelay: `${i * 0.06}s`, padding: '20px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                  <span style={{ fontSize: 30 }}>{cfg.emoji}</span>
+                  <span style={{ fontSize: '0.75rem', fontWeight: 700, color: cfg.color, background: cfg.bg, padding: '3px 10px', borderRadius: 20, border: `1px solid ${cfg.border}` }}>
+                    {cfg.label}
+                  </span>
+                </div>
+
+                <h3 style={{ fontFamily: 'var(--font-title)', fontSize: '1rem', fontWeight: 700, color: 'var(--text)', marginBottom: 6, lineHeight: 1.3 }}>
+                  {exp.titulo}
+                </h3>
+                <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', lineHeight: 1.5, marginBottom: 14 }}>
+                  {exp.hipotesis}
+                </p>
+
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
+                  <span style={{ fontSize: '0.75rem', background: 'var(--green-light)', color: 'var(--green)', padding: '3px 10px', borderRadius: 20, fontWeight: 700 }}>
+                    🌱 {exp.cultivo}
+                  </span>
+                  <span style={{ fontSize: '0.75rem', background: 'var(--bg)', color: 'var(--text-muted)', padding: '3px 10px', borderRadius: 20, fontWeight: 700 }}>
+                    📅 {exp.duracion} días
+                  </span>
+                </div>
+
+                {/* Progreso */}
+                <div style={{ marginBottom: 14 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+                    <span style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-muted)' }}>Progreso</span>
+                    <span style={{ fontSize: '0.78rem', fontWeight: 800, color: cfg.color }}>{exp.progreso}%</span>
+                  </div>
+                  <div style={{ height: 8, background: cfg.bg, borderRadius: 20, overflow: 'hidden', border: `1px solid ${cfg.border}` }}>
+                    <div style={{ height: '100%', width: `${exp.progreso}%`, background: cfg.color, borderRadius: 20 }} />
+                  </div>
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                    📝 {exp.observaciones} observaciones
+                  </span>
+                  {/* BOTÓN VER DETALLES */}
+                  <button
+                    onClick={() => setDetalle(exp)}
+                    className="btn btn-green"
+                    style={{ padding: '7px 14px', fontSize: '0.8rem' }}
+                  >
+                    Ver detalles →
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* ── MODAL CREAR ── */}
         {modal && (
-          <div style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-            <div style={{ background: 'var(--bg-card)', border: '1px solid var(--bg-border)', borderRadius: 'var(--radius-xl)', padding: 32, width: '100%', maxWidth: 460 }}>
+          <div style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(0,0,0,0.35)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+            <div className="card animate-pop" style={{ width: '100%', maxWidth: 460, padding: 32 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: '1.2rem', fontWeight: 800 }}>🔬 Nuevo Experimento</h2>
-                <button onClick={() => setModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}><X size={20} /></button>
+                <h2 style={{ fontFamily: 'var(--font-title)', fontSize: '1.3rem', fontWeight: 700 }}>🔬 Nuevo Experimento</h2>
+                <button onClick={() => setModal(false)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex' }}><X size={22} /></button>
               </div>
               <form onSubmit={crear} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                <div><label className="label">Título</label><input className="input" required placeholder="ej. Efecto del riego en lechugas" value={form.titulo} onChange={e=>setForm(f=>({...f,titulo:e.target.value}))} /></div>
-                <div><label className="label">Hipótesis</label><textarea className="input" required rows={3} placeholder="Si... entonces..." value={form.hipotesis} onChange={e=>setForm(f=>({...f,hipotesis:e.target.value}))} style={{resize:'vertical'}} /></div>
+                <div>
+                  <label className="label">¿Qué quieres estudiar?</label>
+                  <input className="input" required placeholder="ej. Efecto del riego en lechugas"
+                    value={form.titulo} onChange={e => setForm(f => ({ ...f, titulo: e.target.value }))} />
+                </div>
+                <div>
+                  <label className="label">Mi hipótesis (lo que creo que pasará)</label>
+                  <textarea className="input" required rows={3} placeholder="Si hago esto... entonces pasará..."
+                    value={form.hipotesis} onChange={e => setForm(f => ({ ...f, hipotesis: e.target.value }))}
+                    style={{ resize: 'vertical' }} />
+                </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                  <div><label className="label">Cultivo</label><input className="input" required placeholder="ej. Lechuga" value={form.cultivo} onChange={e=>setForm(f=>({...f,cultivo:e.target.value}))} /></div>
-                  <div><label className="label">Duración (días)</label><input className="input" type="number" required min={1} placeholder="30" value={form.duracion} onChange={e=>setForm(f=>({...f,duracion:e.target.value}))} /></div>
+                  <div>
+                    <label className="label">Planta o cultivo</label>
+                    <input className="input" required placeholder="ej. Lechuga"
+                      value={form.cultivo} onChange={e => setForm(f => ({ ...f, cultivo: e.target.value }))} />
+                  </div>
+                  <div>
+                    <label className="label">Días de duración</label>
+                    <input className="input" type="number" required min={1} placeholder="30"
+                      value={form.duracion} onChange={e => setForm(f => ({ ...f, duracion: e.target.value }))} />
+                  </div>
                 </div>
                 <div style={{ display: 'flex', gap: 10, marginTop: 4 }}>
                   <button type="button" onClick={() => setModal(false)} className="btn btn-ghost" style={{ flex: 1, justifyContent: 'center' }}>Cancelar</button>
-                  <button type="submit" className="btn btn-primary" style={{ flex: 1, justifyContent: 'center' }}>Crear</button>
+                  <button type="submit" className="btn btn-green" style={{ flex: 1, justifyContent: 'center' }}>¡Crear! 🚀</button>
                 </div>
               </form>
             </div>
           </div>
         )}
 
-        {/* Grid */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px,1fr))', gap: 16 }}>
-          {lista.map(exp => {
-            const cfg = E[exp.estado] || E.pendiente;
-            return (
-              <div key={exp.id} className="card" style={{ padding: '20px 22px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
-                  <span style={{ fontSize: '0.7rem', fontWeight: 700, color: cfg.color, background: cfg.bg, padding: '2px 10px', borderRadius: 20 }}>{cfg.label}</span>
-                  <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>{exp.duracion} días</span>
-                </div>
-                <h3 style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: 8, lineHeight: 1.4 }}>{exp.titulo}</h3>
-                <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: 12 }}>{exp.hipotesis}</p>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
-                  {exp.variables.map(v => <span key={v} className="badge badge-green" style={{ fontSize: '0.65rem' }}>{v}</span>)}
-                  <span className="badge badge-blue" style={{ fontSize: '0.65rem' }}>🌱 {exp.cultivo}</span>
-                </div>
-                <div style={{ marginBottom: 12 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-                    <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700 }}>Progreso</span>
-                    <span style={{ fontSize: '0.72rem', fontWeight: 800, color: cfg.color }}>{exp.progreso}%</span>
+        {/* ── MODAL VER DETALLES ── */}
+        {detalle && (
+          <div style={{ position: 'fixed', inset: 0, zIndex: 200, background: 'rgba(0,0,0,0.35)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+            <div className="card animate-pop" style={{ width: '100%', maxWidth: 520, padding: 32, maxHeight: '90vh', overflowY: 'auto' }}>
+
+              {/* Header del modal */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 24 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <span style={{ fontSize: 36 }}>{E_CFG[detalle.estado]?.emoji}</span>
+                  <div>
+                    <h2 style={{ fontFamily: 'var(--font-title)', fontSize: '1.2rem', fontWeight: 700, color: 'var(--text)', lineHeight: 1.2 }}>
+                      {detalle.titulo}
+                    </h2>
+                    <span style={{
+                      fontSize: '0.75rem', fontWeight: 700,
+                      color: E_CFG[detalle.estado]?.color,
+                      background: E_CFG[detalle.estado]?.bg,
+                      padding: '2px 10px', borderRadius: 20,
+                      border: `1px solid ${E_CFG[detalle.estado]?.border}`,
+                    }}>
+                      {E_CFG[detalle.estado]?.label}
+                    </span>
                   </div>
-                  <div style={{ height: 5, background: 'var(--bg-border)', borderRadius: 3, overflow: 'hidden' }}>
-                    <div style={{ height: '100%', width: `${exp.progreso}%`, background: `linear-gradient(90deg,${cfg.color}66,${cfg.color})`, borderRadius: 3 }} />
-                  </div>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>📝 {exp.observaciones} observaciones</span>
-                  <button className="btn btn-outline" style={{ padding: '5px 12px', fontSize: '0.75rem' }}>Ver Detalles →</button>
+                <button onClick={() => setDetalle(null)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex', flexShrink: 0 }}>
+                  <X size={22} />
+                </button>
+              </div>
+
+              {/* Info en tarjetas pequeñas */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 10, marginBottom: 20 }}>
+                {[
+                  { emoji: '🌱', label: 'Cultivo', value: detalle.cultivo },
+                  { emoji: '📅', label: 'Duración', value: `${detalle.duracion} días` },
+                  { emoji: '📝', label: 'Observaciones', value: detalle.observaciones },
+                ].map(d => (
+                  <div key={d.label} style={{ background: 'var(--bg)', borderRadius: 'var(--radius)', padding: '12px', textAlign: 'center', border: '1px solid var(--border)' }}>
+                    <div style={{ fontSize: 22, marginBottom: 4 }}>{d.emoji}</div>
+                    <div style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--text)' }}>{d.value}</div>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 700 }}>{d.label}</div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Hipótesis */}
+              <div style={{ marginBottom: 20 }}>
+                <div style={{ fontWeight: 800, fontSize: '0.85rem', color: 'var(--text-soft)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>
+                  🧪 Mi hipótesis
+                </div>
+                <div style={{ padding: '14px 16px', background: 'var(--green-light)', border: '1.5px solid var(--green)', borderRadius: 'var(--radius)', fontSize: '0.9rem', color: 'var(--green-dark)', lineHeight: 1.6, fontStyle: 'italic' }}>
+                  "{detalle.hipotesis}"
                 </div>
               </div>
-            );
-          })}
-        </div>
+
+              {/* Variables */}
+              <div style={{ marginBottom: 20 }}>
+                <div style={{ fontWeight: 800, fontSize: '0.85rem', color: 'var(--text-soft)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>
+                  📊 Variables que estudio
+                </div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  {(detalle.variables || ['General']).map(v => (
+                    <span key={v} style={{ padding: '6px 14px', background: 'var(--blue-light)', color: 'var(--blue)', border: '1px solid #BFDBFE', borderRadius: 20, fontSize: '0.82rem', fontWeight: 700 }}>
+                      📌 {v}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              {/* Progreso */}
+              <div style={{ marginBottom: 24 }}>
+                <div style={{ fontWeight: 800, fontSize: '0.85rem', color: 'var(--text-soft)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>
+                  📈 Progreso del experimento
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+                  <span style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Avance actual</span>
+                  <span style={{ fontWeight: 800, color: E_CFG[detalle.estado]?.color, fontSize: '1rem' }}>{detalle.progreso}%</span>
+                </div>
+                <div style={{ height: 12, background: 'var(--bg)', borderRadius: 20, overflow: 'hidden', border: '1px solid var(--border)' }}>
+                  <div style={{ height: '100%', width: `${detalle.progreso}%`, background: E_CFG[detalle.estado]?.color, borderRadius: 20, transition: 'width 0.8s ease' }} />
+                </div>
+              </div>
+
+              {/* Botón cerrar */}
+              <button onClick={() => setDetalle(null)} className="btn btn-green" style={{ width: '100%', justifyContent: 'center', padding: '12px', fontSize: '0.95rem' }}>
+                ✓ Entendido
+              </button>
+            </div>
+          </div>
+        )}
 
       </div>
     </div>

@@ -9,6 +9,7 @@ import RecomendacionesPage from './pages/RecomendacionesPage';
 import ExperimentosPage    from './pages/ExperimentosPage';
 import LineaTiempoPage     from './pages/LineaTiempoPage';
 import IndicadoresPage     from './pages/IndicadoresPage';
+import NivelesPage         from './pages/NivelesPage';
 import AdminUsuariosPage   from './pages/AdminUsuariosPage';
 import AdminConfigPage     from './pages/AdminConfigPage';
 
@@ -32,55 +33,18 @@ function AppRoutes() {
   const { user } = useAuth();
   return (
     <Routes>
-      <Route path="/login" element={
-        user ? <Navigate to="/dashboard" replace /> : <LoginPage />
-      } />
+      <Route path="/login" element={user ? <Navigate to="/dashboard" replace /> : <LoginPage />} />
 
-      <Route path="/dashboard" element={
-        <PrivateRoute>
-          <Layout><DashboardPage /></Layout>
-        </PrivateRoute>
-      } />
+      <Route path="/dashboard"       element={<PrivateRoute><Layout><DashboardPage /></Layout></PrivateRoute>} />
+      <Route path="/recomendaciones" element={<PrivateRoute><Layout><RecomendacionesPage /></Layout></PrivateRoute>} />
+      <Route path="/experimentos"    element={<PrivateRoute><Layout><ExperimentosPage /></Layout></PrivateRoute>} />
+      <Route path="/linea-tiempo"    element={<PrivateRoute><Layout><LineaTiempoPage /></Layout></PrivateRoute>} />
+      <Route path="/niveles"         element={<PrivateRoute><Layout><NivelesPage /></Layout></PrivateRoute>} />
+      <Route path="/indicadores"     element={<PrivateRoute roles={['docente','admin']}><Layout><IndicadoresPage /></Layout></PrivateRoute>} />
+      <Route path="/admin/usuarios"  element={<PrivateRoute roles={['admin']}><Layout><AdminUsuariosPage /></Layout></PrivateRoute>} />
+      <Route path="/admin/config"    element={<PrivateRoute roles={['admin']}><Layout><AdminConfigPage /></Layout></PrivateRoute>} />
 
-      <Route path="/recomendaciones" element={
-        <PrivateRoute>
-          <Layout><RecomendacionesPage /></Layout>
-        </PrivateRoute>
-      } />
-
-      <Route path="/experimentos" element={
-        <PrivateRoute>
-          <Layout><ExperimentosPage /></Layout>
-        </PrivateRoute>
-      } />
-
-      <Route path="/linea-tiempo" element={
-        <PrivateRoute>
-          <Layout><LineaTiempoPage /></Layout>
-        </PrivateRoute>
-      } />
-
-      <Route path="/indicadores" element={
-        <PrivateRoute roles={['docente', 'admin']}>
-          <Layout><IndicadoresPage /></Layout>
-        </PrivateRoute>
-      } />
-
-      <Route path="/admin/usuarios" element={
-        <PrivateRoute roles={['admin']}>
-          <Layout><AdminUsuariosPage /></Layout>
-        </PrivateRoute>
-      } />
-
-      <Route path="/admin/config" element={
-        <PrivateRoute roles={['admin']}>
-          <Layout><AdminConfigPage /></Layout>
-        </PrivateRoute>
-      } />
-
-      <Route path="*" element={
-        <Navigate to={user ? '/dashboard' : '/login'} replace />
-      } />
+      <Route path="*" element={<Navigate to={user ? '/dashboard' : '/login'} replace />} />
     </Routes>
   );
 }
